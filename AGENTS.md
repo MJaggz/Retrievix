@@ -4,7 +4,7 @@
 
 - The canonical product and repository name is **Retrievix**. Do not introduce the former name QueryForge in new files, package names, UI text, module paths, or commit messages.
 - Follow `PLAN.md` as the source of truth for architecture and phase boundaries.
-- This setup milestone establishes the foundation only. Do not implement document ingestion, indexing, BM25, autocomplete, or search behavior until setup checks pass and the next phase is approved.
+- Work only on the phase currently approved. Do not begin a later search or frontend phase until the current phase's acceptance criteria pass.
 
 ## Architecture rules
 

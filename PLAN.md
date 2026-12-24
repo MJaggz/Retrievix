@@ -191,6 +191,8 @@ Alternatives considered:
 
 The initial benchmark uses 2,000 four-token documents on an Apple M1. For a selective term appearing in one document, indexed lookup measured approximately `103 ns/op` versus `7.97 µs/op` for a naive full-corpus scan. These are development baselines, not production targets; future benchmarks must state corpus shape and query selectivity because match-all queries have different costs.
 
+Phase 5's BM25 benchmark uses the same 2,000-document corpus and a selective query, measuring approximately `20.7 µs/op` on an Apple M1, including candidate retrieval, scoring, sorting, and result highlighting.
+
 ### BM25
 
 Use the standard BM25 family with documented `k1` and `b` defaults, for example `k1 = 1.2` and `b = 0.75`. Scores must account for term frequency, document frequency, document length, and average document length. The implementation should include unit tests against hand-calculated examples.
@@ -369,13 +371,21 @@ Each pull request should explain behavior, tests run, performance impact, and an
 - **Implemented:** concurrent read/write tests and a benchmark comparing posting lookup with naive document scanning.
 - BM25 scoring, REST search integration, and phrase-query execution remain subsequent work.
 
-### Phase 5: reliability, packaging, and CI
+### Phase 5: search ranking and retrieval
+
+- **Implemented:** configurable BM25 scoring using `idf = ln(1 + (N - df + 0.5) / (df + 0.5))` and document-length normalization with `k1` and `b`.
+- **Implemented:** normalized multi-term queries, explicit Boolean `AND`/`OR`, phrase matching from token positions, deterministic top-K results, and HTML-escaped match highlighting.
+- **Implemented:** trie autocomplete ordered by document frequency and lexicographic tie-breaking.
+- **Implemented:** known-corpus ranking tests, edge-case query tests, large-result top-K tests, and search benchmarks.
+- REST API wiring and dashboard search views remain subsequent integration work.
+
+### Phase 6: reliability, packaging, and CI
 
 - Add Dockerfile and Docker Compose only when local integration services or reproducible deployment are needed.
 - Add GitHub Actions, linting, security checks, and build artifacts.
 - Add k6 performance scenarios and document reproducible benchmark commands.
 
-### Phase 6: stretch capabilities
+### Phase 7: stretch capabilities
 
 - Add autocomplete, snippets/highlighting, phrase search, filtering, snapshots, and observability only after MVP acceptance criteria pass.
 
@@ -415,6 +425,17 @@ The MVP is complete when:
 - A saved snapshot can be loaded into a new index with equivalent documents, postings, positions, and generation.
 - The benchmark reports both custom posting lookup and naive full-corpus scan results.
 - No external search engine or SQLite FTS is used.
+
+### Phase 5 search acceptance
+
+- BM25 scores are calculated directly from term frequency, document frequency, corpus size, and document-length normalization.
+- `k1`, `b`, top-K, and highlight window are configurable and validated.
+- AND queries return documents matching every clause; OR queries return the union.
+- Quoted phrases require adjacent token positions and do not match separated terms.
+- Results are sorted by descending score and document ID for exact score ties.
+- Empty, missing-term, repeated-term, malformed, and large-result queries are covered by tests.
+- Autocomplete returns prefix matches by document frequency with deterministic lexical ties.
+- No external ranking engine, SQLite FTS, or search API is used.
 
 ## 15. Risks and tradeoffs
 
