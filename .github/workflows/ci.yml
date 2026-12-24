@@ -62,4 +62,6 @@ jobs:
         uses: golang/govulncheck-action@v1
         with:
           go-version-file: go.mod
-          go-package: ./cmd/... ./internal/...
+          # The action passes this value as one argument; ./... scans the
+          # complete Go module in the clean CI checkout.
+          go-package: ./...
