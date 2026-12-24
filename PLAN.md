@@ -331,10 +331,10 @@ Each pull request should explain behavior, tests run, performance impact, and an
 
 ### Phase 3: concurrent ingestion
 
-- Add job records, bounded queues, worker pool, cancellation, and graceful shutdown.
-- Add incremental update and delete behavior.
-- Add status endpoints and failure reporting.
-- Run race tests and concurrency benchmarks.
+- **Implemented:** TXT and Markdown loading with file metadata extraction, UTF-8 validation, normalization, token counts, SHA-256 hashing, and generated document IDs.
+- **Implemented:** SQLite document persistence, migrations, unique content-hash detection, configurable worker pool, context cancellation, structured errors, and graceful process shutdown.
+- **Implemented:** local `cmd/retrievix-ingest` command and reproducible ingestion tests.
+- Incremental update/delete behavior, ingestion status endpoints, and indexing remain later work; this phase does not build search postings.
 
 ### Phase 4: frontend dashboard
 
@@ -367,6 +367,17 @@ The MVP is complete when:
 - Unit, integration, Vitest, Playwright, and CI checks pass.
 - k6 scenarios produce documented baseline measurements.
 - API errors, shutdown behavior, configuration, and migration procedures are documented.
+
+### Phase 3 ingestion acceptance
+
+- TXT, Markdown, and `.markdown` files are accepted; other formats are rejected explicitly.
+- Empty and invalid UTF-8 files fail without being persisted.
+- Each accepted document receives a stable-format unique ID and SHA-256 content hash.
+- Metadata and document content survive SQLite persistence and process restart.
+- Duplicate content is detected by a database uniqueness constraint even with concurrent workers.
+- Worker count is configurable and work is bounded by the supplied path list and worker pool.
+- Context cancellation stops intake and workers report canceled jobs without leaking goroutines.
+- `go test`, `go vet`, `go test -race`, and both ingestion binaries build successfully.
 
 ## 15. Risks and tradeoffs
 
