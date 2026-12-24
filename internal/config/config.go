@@ -10,6 +10,8 @@ type Config struct {
 	DatabasePath     string
 	IngestWorkers    int
 	MaxDocumentBytes int64
+	IndexPath        string
+	MaxRequestBytes  int64
 }
 
 func Load() Config {
@@ -18,6 +20,8 @@ func Load() Config {
 		DatabasePath:     envOr("RETRIEVIX_DATABASE_PATH", "./data/retrievix.db"),
 		IngestWorkers:    envInt("RETRIEVIX_INGEST_WORKERS", 4),
 		MaxDocumentBytes: envInt64("RETRIEVIX_MAX_DOCUMENT_BYTES", 8*1024*1024),
+		IndexPath:        envOr("RETRIEVIX_INDEX_PATH", "./data/retrievix-index.json"),
+		MaxRequestBytes:  envInt64("RETRIEVIX_MAX_REQUEST_BYTES", 1*1024*1024),
 	}
 }
 

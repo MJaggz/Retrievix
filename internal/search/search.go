@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/MJaggz/Retrievix/internal/analyzer"
 	"github.com/MJaggz/Retrievix/internal/index"
@@ -45,9 +46,10 @@ type Result struct {
 }
 
 type Searcher struct {
-	idx       *index.Index
-	documents map[string]Document
-	config    Config
+	idx         *index.Index
+	documentsMu sync.RWMutex
+	documents   map[string]Document
+	config      Config
 }
 
 func New(idx *index.Index, documents map[string]Document, config Config) (*Searcher, error) {
@@ -79,6 +81,29 @@ type parsedQuery struct {
 }
 
 func (s *Searcher) Search(query string) ([]Result, error) {
+	return s.search(query, s.config.TopK)
+}
+
+func (s *Searcher) SearchTopK(query string, topK int) ([]Result, error) {
+	if topK < 1 {
+		return nil, ErrInvalidConfig
+	}
+	return s.search(query, topK)
+}
+
+func (s *Searcher) UpsertDocument(doc Document) {
+	s.documentsMu.Lock()
+	defer s.documentsMu.Unlock()
+	s.documents[doc.ID] = doc
+}
+
+func (s *Searcher) RemoveDocument(id string) {
+	s.documentsMu.Lock()
+	defer s.documentsMu.Unlock()
+	delete(s.documents, id)
+}
+
+func (s *Searcher) search(query string, topK int) ([]Result, error) {
 	parsed, err := parseQuery(query)
 	if err != nil {
 		return nil, err
@@ -121,7 +146,9 @@ func (s *Searcher) Search(query string) ([]Result, error) {
 			df := documentFrequencies[term]
 			score += bm25Score(posting.TermFrequency, stats.Length, averageLength, df, documentCount, s.config.K1, s.config.B)
 		}
+		s.documentsMu.RLock()
 		doc := s.documents[documentID]
+		s.documentsMu.RUnlock()
 		results = append(results, Result{
 			DocumentID: documentID,
 			Title:      doc.Title,
@@ -135,8 +162,8 @@ func (s *Searcher) Search(query string) ([]Result, error) {
 		}
 		return results[i].Score > results[j].Score
 	})
-	if len(results) > s.config.TopK {
-		results = results[:s.config.TopK]
+	if len(results) > topK {
+		results = results[:topK]
 	}
 	return results, nil
 }
