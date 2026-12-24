@@ -60,7 +60,9 @@ jobs:
       - name: Validate Compose configuration
         run: docker compose -f deploy/docker-compose.yml config
       - name: Build Docker image
-        run: docker build -f deploy/Dockerfile .
+        run: make infra-check
+      - name: Container smoke and persistence test
+        run: make container-smoke
       - name: Dependency review
         # Enable by setting the repository variable DEPENDENCY_GRAPH_ENABLED=true
         # after GitHub Dependency graph is enabled in repository settings.
@@ -73,3 +75,14 @@ jobs:
           # The action passes this value as one argument; ./... scans the
           # complete Go module in the clean CI checkout.
           go-package: ./...
+
+  performance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Run reproducible benchmark smoke suite
+        run: RETRIEVIX_BENCH_SIZES="100 1000" ./scripts/run-benchmarks.sh

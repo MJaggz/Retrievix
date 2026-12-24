@@ -65,6 +65,39 @@ requires Chromium; install it once with `cd web && npx playwright install chromi
 
 `make infra-check` requires Docker Desktop to be running. Search API requests are bounded by configured body, query, pagination, and timeout limits.
 
+## Deployment
+
+Start the production-shaped backend and frontend locally with persistent SQLite
+storage:
+
+```sh
+docker compose -f deploy/docker-compose.yml up --build
+```
+
+The dashboard is available at `http://localhost:3000`; the API is available at
+`http://localhost:8080`. The `retrievix-data` volume retains the SQLite database
+and index across container restarts. `make container-smoke` verifies health,
+frontend availability, and persistence after a restart.
+
+The backend emits JSON logs by default. Set `RETRIEVIX_LOG_FORMAT=text` for
+human-readable local logs. Optional cloud deployment can use the same images in
+a managed container service with a persistent volume; no paid resources are
+required or provisioned by this repository. See [docs/deployment.md](docs/deployment.md)
+for the deployment checklist and cloud options.
+
+## Performance benchmarks
+
+Run reproducible Go benchmarks for 100, 1,000, and 10,000 document workloads:
+
+```sh
+RETRIEVIX_BENCH_SIZES="100 1000 10000" make benchmark
+```
+
+Use `RETRIEVIX_BENCH_SIZES="100000"` only when the machine has enough memory.
+The benchmark output, environment, methodology, and measured results are
+recorded in [BENCHMARKS.md](BENCHMARKS.md). Run the k6 API load test with the
+server running using `k6 run performance/k6-search.js`.
+
 ## SQLite choice
 
 Retrievix uses `modernc.org/sqlite`, a pure-Go SQLite driver. This avoids CGO requirements and makes local Apple Silicon and Linux CI builds more consistent. The driver is isolated behind `internal/repository` so it can be replaced if measured performance or feature needs require it.

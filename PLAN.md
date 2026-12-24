@@ -384,9 +384,17 @@ Each pull request should explain behavior, tests run, performance impact, and an
 
 ### Phase 8: reliability, packaging, and CI
 
-- Add Dockerfile and Docker Compose only when local integration services or reproducible deployment are needed.
-- Add GitHub Actions, linting, security checks, and build artifacts.
-- Add k6 performance scenarios and document reproducible benchmark commands.
+- **Implemented:** reproducible Go benchmark suite for configurable 100, 1,000,
+  10,000, and hardware-permitting 100,000 document workloads, including indexed
+  versus naive lookup, sequential versus concurrent ingestion, snapshot size,
+  allocation reporting, and CPU/memory profiling commands.
+- **Implemented:** k6 constant-arrival-rate search workload and documented
+  methodology/results in `BENCHMARKS.md`.
+- **Implemented:** multi-stage backend and frontend images, non-root runtime
+  users, health checks, persistent Compose storage, JSON logging, graceful
+  shutdown, and containerized persistence smoke tests.
+- **Implemented:** CI benchmark smoke coverage, container builds, and container
+  smoke/persistence verification.
 
 ### Phase 6: REST search API
 
@@ -463,6 +471,19 @@ The MVP is complete when:
 - Search results expose deterministic ranking and highlighted terms, with clear
   loading, empty, error, and responsive states.
 - Vitest, Playwright, TypeScript, lint, and production build checks pass.
+
+### Phase 8 performance and deployment acceptance
+
+- Benchmark runs are reproducible from documented commands and report actual
+  local measurements without hard-coded claims.
+- Indexed retrieval and concurrent ingestion are compared with baseline methods;
+  correctness tests remain green.
+- `docker compose -f deploy/docker-compose.yml up --build` starts the backend and
+  frontend with health checks and a persistent SQLite volume.
+- Container smoke tests verify health, frontend availability, and data surviving
+  a backend/frontend restart.
+- CI builds both images and runs the container smoke test without disabling
+  security or correctness checks.
 
 ## 15. Risks and tradeoffs
 

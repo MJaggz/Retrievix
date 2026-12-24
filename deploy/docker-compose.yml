@@ -8,8 +8,26 @@ services:
     environment:
       RETRIEVIX_HTTP_ADDR: ":8080"
       RETRIEVIX_DATABASE_PATH: /var/lib/retrievix/retrievix.db
+      RETRIEVIX_INDEX_PATH: /var/lib/retrievix/retrievix-index.json
+      RETRIEVIX_LOG_FORMAT: json
     volumes:
       - retrievix-data:/var/lib/retrievix
+    healthcheck:
+      test: ["CMD", "/app/retrievix", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/frontend.Dockerfile
+    ports:
+      - "3000:8080"
+    depends_on:
+      retrievix:
+        condition: service_healthy
 
 volumes:
   retrievix-data:

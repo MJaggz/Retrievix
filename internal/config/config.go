@@ -12,6 +12,7 @@ type Config struct {
 	MaxDocumentBytes int64
 	IndexPath        string
 	MaxRequestBytes  int64
+	LogFormat        string
 }
 
 func Load() Config {
@@ -22,6 +23,7 @@ func Load() Config {
 		MaxDocumentBytes: envInt64("RETRIEVIX_MAX_DOCUMENT_BYTES", 8*1024*1024),
 		IndexPath:        envOr("RETRIEVIX_INDEX_PATH", "./data/retrievix-index.json"),
 		MaxRequestBytes:  envInt64("RETRIEVIX_MAX_REQUEST_BYTES", 1*1024*1024),
+		LogFormat:        envOr("RETRIEVIX_LOG_FORMAT", "json"),
 	}
 }
 
