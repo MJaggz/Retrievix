@@ -379,13 +379,20 @@ Each pull request should explain behavior, tests run, performance impact, and an
 - **Implemented:** known-corpus ranking tests, edge-case query tests, large-result top-K tests, and search benchmarks.
 - REST API wiring and dashboard search views remain subsequent integration work.
 
-### Phase 6: reliability, packaging, and CI
+### Phase 7: reliability, packaging, and CI
 
 - Add Dockerfile and Docker Compose only when local integration services or reproducible deployment are needed.
 - Add GitHub Actions, linting, security checks, and build artifacts.
 - Add k6 performance scenarios and document reproducible benchmark commands.
 
-### Phase 7: stretch capabilities
+### Phase 6: REST search API
+
+- **Implemented:** dependency-injected Go REST handlers for ingestion, document retrieval/deletion, search, autocomplete, index statistics, metrics, readiness, and health.
+- **Implemented:** centralized JSON errors, request IDs, structured request logging, request timeouts, upload/query limits, strict JSON decoding, pagination, and HTTP status handling.
+- **Implemented:** OpenAPI 3 documentation at `docs/openapi.yaml` and API integration tests covering the primary lifecycle and validation paths.
+- Dashboard integration, bulk-ingestion endpoints, and authentication remain later work.
+
+### Phase 8: stretch capabilities
 
 - Add autocomplete, snippets/highlighting, phrase search, filtering, snapshots, and observability only after MVP acceptance criteria pass.
 
@@ -436,6 +443,15 @@ The MVP is complete when:
 - Empty, missing-term, repeated-term, malformed, and large-result queries are covered by tests.
 - Autocomplete returns prefix matches by document frequency with deterministic lexical ties.
 - No external ranking engine, SQLite FTS, or search API is used.
+
+### Phase 6 API acceptance
+
+- REST handlers use injected application services and do not contain indexing or ranking algorithms.
+- Ingest, retrieve, delete, search, autocomplete, stats, metrics, ready, and health endpoints are documented and tested.
+- JSON errors use consistent codes and messages with appropriate 4xx/5xx status codes.
+- Request bodies, query strings, pagination, and autocomplete limits are validated and bounded.
+- Request IDs, structured request logs, and per-request timeouts are enabled.
+- OpenAPI documentation matches the implemented public endpoints.
 
 ## 15. Risks and tradeoffs
 

@@ -12,7 +12,7 @@ go mod download
 cd web && npm ci && cd ..
 ```
 
-The backend currently exposes only setup smoke endpoints:
+The backend exposes versioned health and search API endpoints:
 
 ```sh
 make run
@@ -28,6 +28,18 @@ RETRIEVIX_DATABASE_PATH=./data/retrievix.db \
 
 Ingestion stores document metadata, the original body, token counts, and SHA-256 content hashes in SQLite. Duplicate content is reported without creating a second document. Search indexing is intentionally not part of this command yet.
 
+## REST API
+
+The server exposes document ingestion, retrieval, deletion, search, autocomplete, index statistics, metrics, readiness, and health endpoints under `/api/v1`. The complete contract is in [docs/openapi.yaml](docs/openapi.yaml).
+
+```sh
+curl -X POST http://localhost:8080/api/v1/documents \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Retrievix","body":"Concurrent full-text search","format":"txt"}'
+
+curl 'http://localhost:8080/api/v1/search?q=full%20text&page=1&per_page=20'
+```
+
 ## Checks
 
 ```sh
@@ -37,7 +49,7 @@ make frontend-check
 make infra-check
 ```
 
-`make infra-check` requires Docker Desktop to be running. The application does not yet implement document ingestion or search; those begin only after the project-setup milestone is reviewed.
+`make infra-check` requires Docker Desktop to be running. Search API requests are bounded by configured body, query, pagination, and timeout limits.
 
 ## SQLite choice
 

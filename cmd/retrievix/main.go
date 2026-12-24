@@ -13,7 +13,10 @@ import (
 
 	"github.com/MJaggz/Retrievix/internal/api"
 	"github.com/MJaggz/Retrievix/internal/config"
+	"github.com/MJaggz/Retrievix/internal/index"
 	"github.com/MJaggz/Retrievix/internal/repository"
+	"github.com/MJaggz/Retrievix/internal/search"
+	"github.com/MJaggz/Retrievix/internal/service"
 )
 
 func main() {
@@ -37,10 +40,24 @@ func main() {
 		logger.Error("migrate database", "error", err)
 		os.Exit(1)
 	}
+	documentStore := repository.NewDocumentStore(db)
+	application, err := service.New(documentStore, index.New(), search.DefaultConfig(), cfg.IndexPath)
+	if err != nil {
+		logger.Error("create application service", "error", err)
+		os.Exit(1)
+	}
+	if err := application.Initialize(context.Background()); err != nil {
+		logger.Error("initialize application service", "error", err)
+		os.Exit(1)
+	}
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           api.NewRouter(),
+		Handler:           api.NewRouter(api.Dependencies{Service: application, Logger: logger, RequestTimeout: 5 * time.Second, MaxRequestBytes: cfg.MaxRequestBytes}),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
