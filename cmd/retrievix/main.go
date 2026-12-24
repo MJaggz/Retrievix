@@ -7,16 +7,36 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"github.com/MJaggz/Retrievix/internal/api"
 	"github.com/MJaggz/Retrievix/internal/config"
+	"github.com/MJaggz/Retrievix/internal/repository"
 )
 
 func main() {
 	cfg := config.Load()
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	if err := os.MkdirAll(filepath.Dir(cfg.DatabasePath), 0o755); err != nil {
+		logger.Error("create database directory", "error", err)
+		os.Exit(1)
+	}
+	db, err := repository.OpenSQLite(cfg.DatabasePath)
+	if err != nil {
+		logger.Error("open database", "error", err)
+		os.Exit(1)
+	}
+	defer db.Close()
+	if err := repository.Configure(context.Background(), db); err != nil {
+		logger.Error("configure database", "error", err)
+		os.Exit(1)
+	}
+	if err := repository.Migrate(context.Background(), db); err != nil {
+		logger.Error("migrate database", "error", err)
+		os.Exit(1)
+	}
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
 		Handler:           api.NewRouter(),
