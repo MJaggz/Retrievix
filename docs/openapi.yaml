@@ -1,0 +1,201 @@
+openapi: 3.0.3
+info:
+  title: Retrievix API
+  version: 0.1.0
+  description: REST API for document ingestion and custom full-text search.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/health:
+    get:
+      summary: Process health
+      responses:
+        '200':
+          description: Healthy process
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /api/v1/ready:
+    get:
+      summary: Service readiness
+      responses:
+        '200': { description: Service is ready }
+        '503': { $ref: '#/components/responses/NotReady' }
+  /api/v1/documents:
+    post:
+      summary: Ingest a document
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestRequest'
+      responses:
+        '201':
+          description: Document created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentEnvelope'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Duplicate' }
+  /api/v1/documents/{id}:
+    parameters:
+      - $ref: '#/components/parameters/DocumentID'
+    get:
+      summary: Retrieve a document
+      responses:
+        '200':
+          description: Document metadata and content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentEnvelope'
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      summary: Delete a document and its index postings
+      responses:
+        '200': { description: Document deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/search:
+    get:
+      summary: Search indexed documents
+      parameters:
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Ranked search page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchEnvelope'
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/autocomplete:
+    get:
+      summary: Suggest terms for a prefix
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, maxLength: 128 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        '200': { description: Prefix suggestions }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/index/stats:
+    get:
+      summary: Index statistics
+      responses:
+        '200': { description: Current index statistics }
+  /api/v1/metrics:
+    get:
+      summary: Search and ingestion metrics
+      responses:
+        '200': { description: Current process metrics }
+components:
+  parameters:
+    DocumentID:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    Query:
+      name: q
+      in: query
+      required: true
+      schema: { type: string, maxLength: 1024 }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 10000, default: 1 }
+    PerPage:
+      name: per_page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  schemas:
+    IngestRequest:
+      type: object
+      required: [body]
+      additionalProperties: false
+      properties:
+        title: { type: string, maxLength: 256 }
+        body: { type: string, minLength: 1 }
+        source_uri: { type: string, maxLength: 2048 }
+        format: { type: string, enum: [txt, md, markdown] }
+    Document:
+      type: object
+      required: [id, title, body, format, mime_type, byte_size, token_count, content_hash]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        body: { type: string }
+        source_uri: { type: string }
+        format: { type: string }
+        mime_type: { type: string }
+        byte_size: { type: integer, format: int64 }
+        token_count: { type: integer }
+        content_hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        created_at: { type: string, format: date-time }
+        modified_at: { type: string, format: date-time }
+    DocumentEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Document' }
+    SearchResult:
+      type: object
+      properties:
+        document_id: { type: string }
+        title: { type: string }
+        score: { type: number, format: double }
+        highlight: { type: string }
+    SearchPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/SearchResult' }
+        page: { type: integer }
+        per_page: { type: integer }
+        has_more: { type: boolean }
+    SearchEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/SearchPage' }
+    HealthResponse:
+      type: object
+      properties:
+        status: { type: string, example: ok }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+  responses:
+    BadRequest:
+      description: Request validation failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Duplicate:
+      description: Document content already exists
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource was not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotReady:
+      description: Service is not ready
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
