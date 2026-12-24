@@ -171,6 +171,26 @@ MVP postings need document ID and term frequency. Positions are reserved for phr
 
 Reads should be safe while indexing occurs. The initial design should use immutable index snapshots or copy-on-write publication: workers build local changes, a single index writer applies a committed batch, then publishes a new read view. A simpler `sync.RWMutex` implementation is acceptable for the first milestone if benchmarks demonstrate that it meets the target.
 
+#### Phase 4 implementation and complexity
+
+The first implementation uses:
+
+- `map[string]map[string]Posting` for term-to-document postings. Each posting stores document ID, term frequency, and sorted token positions.
+- `map[string]documentEntry` for document lengths and the set of terms owned by each document. The term set makes replacement and deletion incremental rather than requiring a full index scan.
+- `sync.RWMutex` for thread-safe readers and exclusive updates. Lookup returns copied postings so callers cannot mutate index state.
+- Versioned JSON snapshots written to a temporary file, synced, and atomically renamed for recovery.
+
+For a document of length `L` with `U` distinct terms, upsert is `O(L + U)` expected time: token positions are processed once and old postings are removed through the document's term set. Delete is `O(U)` expected time. Term lookup is `O(1)` expected map lookup plus `O(df log df)` to copy and sort the `df` returned postings by document ID. Space is `O(T + D + P)`, where `T` is distinct terms, `D` is indexed documents, and `P` is total stored token occurrences/positions. Snapshot save and load are linear in the serialized index size.
+
+Alternatives considered:
+
+- Sorted posting slices would reduce per-posting map overhead and improve sequential reads, but updates and deletions would require binary search plus slice movement or tombstones.
+- A B-tree or skip list could support ordered iteration and range operations, but adds implementation complexity that the MVP does not need.
+- Immutable segments with a merge policy would improve read concurrency and reduce writer lock duration at larger scale, but require manifest management and compaction.
+- SQLite FTS and external search engines are intentionally excluded because the custom index is the learning and evaluation target.
+
+The initial benchmark uses 2,000 four-token documents on an Apple M1. For a selective term appearing in one document, indexed lookup measured approximately `103 ns/op` versus `7.97 µs/op` for a naive full-corpus scan. These are development baselines, not production targets; future benchmarks must state corpus shape and query selectivity because match-all queries have different costs.
+
 ### BM25
 
 Use the standard BM25 family with documented `k1` and `b` defaults, for example `k1 = 1.2` and `b = 0.75`. Scores must account for term frequency, document frequency, document length, and average document length. The implementation should include unit tests against hand-calculated examples.
@@ -342,6 +362,13 @@ Each pull request should explain behavior, tests run, performance impact, and an
 - Add document submission, search, result display, index status, and analytics views.
 - Add Vitest and Playwright coverage for the primary workflows.
 
+### Phase 4: custom inverted index
+
+- **Implemented:** thread-safe term postings with term frequency, document frequency, token positions, document lengths, update replacement, and deletion.
+- **Implemented:** atomic persistent snapshots and index recovery validation.
+- **Implemented:** concurrent read/write tests and a benchmark comparing posting lookup with naive document scanning.
+- BM25 scoring, REST search integration, and phrase-query execution remain subsequent work.
+
 ### Phase 5: reliability, packaging, and CI
 
 - Add Dockerfile and Docker Compose only when local integration services or reproducible deployment are needed.
@@ -378,6 +405,16 @@ The MVP is complete when:
 - Worker count is configurable and work is bounded by the supplied path list and worker pool.
 - Context cancellation stops intake and workers report canceled jobs without leaking goroutines.
 - `go test`, `go vet`, `go test -race`, and both ingestion binaries build successfully.
+
+### Phase 4 index acceptance
+
+- Term lookups return the correct documents, frequencies, and token positions.
+- Reindexing a document removes stale terms and publishes the replacement postings atomically under the write lock.
+- Deleting a document removes its postings and document statistics without affecting other documents.
+- Concurrent readers and writers pass the race detector and never expose mutable internal slices.
+- A saved snapshot can be loaded into a new index with equivalent documents, postings, positions, and generation.
+- The benchmark reports both custom posting lookup and naive full-corpus scan results.
+- No external search engine or SQLite FTS is used.
 
 ## 15. Risks and tradeoffs
 
