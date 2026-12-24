@@ -82,7 +82,8 @@ frontend availability, and persistence after a restart.
 The backend emits JSON logs by default. Set `RETRIEVIX_LOG_FORMAT=text` for
 human-readable local logs. Optional cloud deployment can use the same images in
 a managed container service with a persistent volume; no paid resources are
-required or provisioned by this repository.
+required or provisioned by this repository. See [docs/deployment.md](docs/deployment.md)
+for the deployment checklist and cloud options.
 
 ## Performance benchmarks
 
