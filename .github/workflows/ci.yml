@@ -56,7 +56,9 @@ jobs:
       - name: Build Docker image
         run: docker build -f deploy/Dockerfile .
       - name: Dependency review
-        if: github.event_name == 'pull_request'
+        # Enable by setting the repository variable DEPENDENCY_GRAPH_ENABLED=true
+        # after GitHub Dependency graph is enabled in repository settings.
+        if: github.event_name == 'pull_request' && vars.DEPENDENCY_GRAPH_ENABLED == 'true'
         uses: actions/dependency-review-action@v4
       - name: Go vulnerability scan
         uses: golang/govulncheck-action@v1
