@@ -26,6 +26,11 @@ type DocumentStats struct {
 	Length     int    `json:"length"`
 }
 
+type TermInfo struct {
+	Term              string
+	DocumentFrequency int
+}
+
 type documentEntry struct {
 	DocumentStats
 	Terms map[string]struct{}
@@ -145,6 +150,30 @@ func (idx *Index) Generation() uint64 {
 	idx.mu.RLock()
 	defer idx.mu.RUnlock()
 	return idx.generation
+}
+
+func (idx *Index) AverageDocumentLength() float64 {
+	idx.mu.RLock()
+	defer idx.mu.RUnlock()
+	if len(idx.documents) == 0 {
+		return 0
+	}
+	var total int
+	for _, entry := range idx.documents {
+		total += entry.Length
+	}
+	return float64(total) / float64(len(idx.documents))
+}
+
+func (idx *Index) Vocabulary() []TermInfo {
+	idx.mu.RLock()
+	defer idx.mu.RUnlock()
+	terms := make([]TermInfo, 0, len(idx.postings))
+	for term, byDocument := range idx.postings {
+		terms = append(terms, TermInfo{Term: term, DocumentFrequency: len(byDocument)})
+	}
+	sort.Slice(terms, func(i, j int) bool { return terms[i].Term < terms[j].Term })
+	return terms
 }
 
 func copyPosting(posting Posting) Posting {
