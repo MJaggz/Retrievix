@@ -47,6 +47,7 @@ func NewRouter(dependencies Dependencies) http.Handler {
 	mux.HandleFunc("GET /api/v1/health", handler.health)
 	mux.HandleFunc("GET /api/v1/ready", handler.ready)
 	mux.HandleFunc("POST /api/v1/documents", handler.ingest)
+	mux.HandleFunc("GET /api/v1/documents", handler.listDocuments)
 	mux.HandleFunc("GET /api/v1/documents/{id}", handler.getDocument)
 	mux.HandleFunc("DELETE /api/v1/documents/{id}", handler.deleteDocument)
 	mux.HandleFunc("GET /api/v1/search", handler.search)
@@ -130,6 +131,28 @@ func (h *Handler) getDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": newDocumentResponse(doc)})
+}
+
+func (h *Handler) listDocuments(w http.ResponseWriter, r *http.Request) {
+	if h.service == nil {
+		writeError(w, http.StatusServiceUnavailable, "not_ready", "service is not initialized")
+		return
+	}
+	page, perPage, err := pagination(r)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_pagination", err.Error())
+		return
+	}
+	result, err := h.service.List(r.Context(), page, perPage)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	responses := make([]documentResponse, 0, len(result.Documents))
+	for _, doc := range result.Documents {
+		responses = append(responses, newDocumentResponse(doc))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"documents": responses, "page": result.Page, "per_page": result.PerPage, "has_more": result.HasMore}})
 }
 
 func (h *Handler) deleteDocument(w http.ResponseWriter, r *http.Request) {

@@ -23,6 +23,14 @@ paths:
         '200': { description: Service is ready }
         '503': { $ref: '#/components/responses/NotReady' }
   /api/v1/documents:
+    get:
+      summary: List documents
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200': { description: Paginated document list }
+        '400': { $ref: '#/components/responses/BadRequest' }
     post:
       summary: Ingest a document
       requestBody:
