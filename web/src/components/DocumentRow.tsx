@@ -1,0 +1,4 @@
+import type { DocumentRecord } from '../types'
+export function DocumentRow({ document, onPreview, onDelete }: { document: DocumentRecord; onPreview: () => void; onDelete: () => void }) {
+  return <div className="flex flex-col gap-3 border-b border-white/10 py-4 last:border-0 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><h3 className="truncate font-medium text-white">{document.title || 'Untitled document'}</h3><p className="mt-1 text-xs text-slate-500">{document.token_count} tokens · {document.format.toUpperCase()} · {document.byte_size.toLocaleString()} bytes</p></div><div className="flex gap-2"><button className="secondary-button" onClick={onPreview} type="button">Preview</button><button className="danger-button" onClick={onDelete} type="button">Delete</button></div></div>
+}
