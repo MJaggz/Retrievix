@@ -36,6 +36,7 @@ frontend-check:
 	cd $(FRONTEND_DIR) && npm run typecheck
 	cd $(FRONTEND_DIR) && npm run test -- --run
 	cd $(FRONTEND_DIR) && npm run build
+	cd $(FRONTEND_DIR) && npm run test:e2e
 
 infra-check:
 	docker compose -f deploy/docker-compose.yml config

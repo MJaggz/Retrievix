@@ -9,17 +9,19 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "6.4.0",
     "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-react": "6.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@typescript-eslint/eslint-plugin": "8.77.0",

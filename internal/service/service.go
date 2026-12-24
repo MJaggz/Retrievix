@@ -32,10 +32,17 @@ type IngestRequest struct {
 }
 
 type SearchPage struct {
-	Results []search.Result
-	Page    int
-	PerPage int
-	HasMore bool
+	Results []search.Result `json:"results"`
+	Page    int             `json:"page"`
+	PerPage int             `json:"per_page"`
+	HasMore bool            `json:"has_more"`
+}
+
+type DocumentPage struct {
+	Documents []document.Document `json:"documents"`
+	Page      int                 `json:"page"`
+	PerPage   int                 `json:"per_page"`
+	HasMore   bool                `json:"has_more"`
 }
 
 type IndexStats struct {
@@ -152,6 +159,25 @@ func (s *Service) Ingest(ctx context.Context, request IngestRequest) (document.D
 
 func (s *Service) Get(ctx context.Context, id string) (document.Document, error) {
 	return s.store.Get(ctx, id)
+}
+
+func (s *Service) List(ctx context.Context, page, perPage int) (DocumentPage, error) {
+	if page < 1 || perPage < 1 || perPage > 100 {
+		return DocumentPage{}, ErrInvalidPagination
+	}
+	documents, err := s.store.List(ctx)
+	if err != nil {
+		return DocumentPage{}, err
+	}
+	start := (page - 1) * perPage
+	if start >= len(documents) {
+		return DocumentPage{Documents: []document.Document{}, Page: page, PerPage: perPage}, nil
+	}
+	end := start + perPage
+	if end > len(documents) {
+		end = len(documents)
+	}
+	return DocumentPage{Documents: documents[start:end], Page: page, PerPage: perPage, HasMore: end < len(documents)}, nil
 }
 
 func (s *Service) Delete(ctx context.Context, id string) (bool, error) {

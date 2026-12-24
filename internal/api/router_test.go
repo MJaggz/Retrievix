@@ -68,6 +68,10 @@ func TestDocumentSearchAndLifecycleAPI(t *testing.T) {
 	if got.Code != http.StatusOK {
 		t.Fatalf("get status = %d", got.Code)
 	}
+	list := perform(t, router, http.MethodGet, "/api/v1/documents?page=1&per_page=10", nil)
+	if list.Code != http.StatusOK || !bytes.Contains(list.Body.Bytes(), []byte(id)) {
+		t.Fatalf("list response = %d %s", list.Code, list.Body.String())
+	}
 	searchResponse := perform(t, router, http.MethodGet, "/api/v1/search?q=search&per_page=1", nil)
 	if searchResponse.Code != http.StatusOK || !bytes.Contains(searchResponse.Body.Bytes(), []byte(id)) {
 		t.Fatalf("search response = %d %s", searchResponse.Code, searchResponse.Body.String())

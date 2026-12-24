@@ -358,11 +358,14 @@ Each pull request should explain behavior, tests run, performance impact, and an
 - **Implemented:** local `cmd/retrievix-ingest` command and reproducible ingestion tests.
 - Incremental update/delete behavior, ingestion status endpoints, and indexing remain later work; this phase does not build search postings.
 
-### Phase 4: frontend dashboard
+### Phase 7: frontend dashboard
 
-- Create the React/Vite/TypeScript/Tailwind application.
-- Add document submission, search, result display, index status, and analytics views.
-- Add Vitest and Playwright coverage for the primary workflows.
+- **Implemented:** responsive React/Vite/TypeScript/Tailwind dashboard connected to
+  the live Go API.
+- **Implemented:** document submission, ranked search, highlighting, autocomplete,
+  preview, document management, index statistics, and latency views.
+- **Implemented:** typed API client, reusable components, loading/empty/error
+  states, Vitest component/client tests, and a Playwright upload/search workflow.
 
 ### Phase 4: custom inverted index
 
@@ -379,7 +382,7 @@ Each pull request should explain behavior, tests run, performance impact, and an
 - **Implemented:** known-corpus ranking tests, edge-case query tests, large-result top-K tests, and search benchmarks.
 - REST API wiring and dashboard search views remain subsequent integration work.
 
-### Phase 7: reliability, packaging, and CI
+### Phase 8: reliability, packaging, and CI
 
 - Add Dockerfile and Docker Compose only when local integration services or reproducible deployment are needed.
 - Add GitHub Actions, linting, security checks, and build artifacts.
@@ -392,7 +395,7 @@ Each pull request should explain behavior, tests run, performance impact, and an
 - **Implemented:** OpenAPI 3 documentation at `docs/openapi.yaml` and API integration tests covering the primary lifecycle and validation paths.
 - Dashboard integration, bulk-ingestion endpoints, and authentication remain later work.
 
-### Phase 8: stretch capabilities
+### Phase 9: stretch capabilities
 
 - Add autocomplete, snippets/highlighting, phrase search, filtering, snapshots, and observability only after MVP acceptance criteria pass.
 
@@ -452,6 +455,14 @@ The MVP is complete when:
 - Request bodies, query strings, pagination, and autocomplete limits are validated and bounded.
 - Request IDs, structured request logs, and per-request timeouts are enabled.
 - OpenAPI documentation matches the implemented public endpoints.
+
+### Phase 7 frontend acceptance
+
+- The dashboard uses the live Go API for search, ingestion, document management,
+  autocomplete, statistics, and performance metrics.
+- Search results expose deterministic ranking and highlighted terms, with clear
+  loading, empty, error, and responsive states.
+- Vitest, Playwright, TypeScript, lint, and production build checks pass.
 
 ## 15. Risks and tradeoffs
 

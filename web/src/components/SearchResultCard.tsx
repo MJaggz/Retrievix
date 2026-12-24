@@ -1,0 +1,4 @@
+import type { SearchResult } from '../types'
+export function SearchResultCard({ result, onPreview }: { result: SearchResult; onPreview: () => void }) {
+  return <article className="group rounded-2xl border border-white/10 bg-slate-900/70 p-5 transition hover:border-cyan-400/40 hover:bg-slate-900"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-cyan-400">Relevance {result.score.toFixed(4)}</p><h3 className="mt-2 text-lg font-semibold text-white">{result.title || 'Untitled document'}</h3></div><button className="secondary-button" onClick={onPreview} type="button">Preview</button></div>{result.highlight ? <p className="mt-4 text-sm leading-7 text-slate-300" dangerouslySetInnerHTML={{ __html: result.highlight }} /> : <p className="mt-4 text-sm text-slate-500">No matching excerpt available.</p>}</article>
+}

@@ -12,6 +12,17 @@ go mod download
 cd web && npm ci && cd ..
 ```
 
+Run the dashboard with the Go API available on port 8080:
+
+```sh
+make run
+# in another terminal
+cd web && npm run dev
+```
+
+The Vite development server proxies `/api` requests to the backend. Set
+`VITE_API_BASE_URL` only when the API is hosted at a different base URL.
+
 The backend exposes versioned health and search API endpoints:
 
 ```sh
@@ -48,6 +59,9 @@ make backend-check
 make frontend-check
 make infra-check
 ```
+
+The frontend checks include Vitest and a Playwright smoke workflow. Playwright
+requires Chromium; install it once with `cd web && npx playwright install chromium`.
 
 `make infra-check` requires Docker Desktop to be running. Search API requests are bounded by configured body, query, pagination, and timeout limits.
 
