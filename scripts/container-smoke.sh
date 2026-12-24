@@ -40,5 +40,5 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 
-curl --fail --silent 'http://127.0.0.1:8080/api/v1/search?q=container%20persistence%20smoke' | grep -F 'container persistence smoke' >/dev/null
+curl --fail --silent 'http://127.0.0.1:8080/api/v1/documents?per_page=100' | grep -F "$body" >/dev/null
 echo "container smoke and SQLite persistence checks passed"

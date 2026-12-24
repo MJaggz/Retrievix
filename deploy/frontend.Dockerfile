@@ -6,7 +6,7 @@ COPY web/ ./
 RUN npm run build
 
 FROM nginx:1.29-alpine
-COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /src/dist /usr/share/nginx/html
 USER nginx
 EXPOSE 80
