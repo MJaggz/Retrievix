@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "screenshots": "playwright test tests/e2e/capture-screenshots.spec.ts --grep @screenshot",
+    "test:e2e": "playwright test --grep-invert @screenshot"
   },
   "dependencies": {
     "@tailwindcss/vite": "4.3.5",
