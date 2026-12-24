@@ -1,0 +1,15 @@
+services:
+  retrievix:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      RETRIEVIX_HTTP_ADDR: ":8080"
+      RETRIEVIX_DATABASE_PATH: /var/lib/retrievix/retrievix.db
+    volumes:
+      - retrievix-data:/var/lib/retrievix
+
+volumes:
+  retrievix-data:
