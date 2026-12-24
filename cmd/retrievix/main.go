@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -20,8 +22,15 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
+		if err := checkHealth(); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
+	flag.CommandLine.SetOutput(os.Stderr)
 	cfg := config.Load()
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	logger := newLogger(cfg.LogFormat)
 	if err := os.MkdirAll(filepath.Dir(cfg.DatabasePath), 0o755); err != nil {
 		logger.Error("create database directory", "error", err)
 		os.Exit(1)
@@ -77,4 +86,32 @@ func main() {
 		logger.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
+}
+
+func newLogger(format string) *slog.Logger {
+	if format == "text" {
+		return slog.New(slog.NewTextHandler(os.Stdout, nil))
+	}
+	return slog.New(slog.NewJSONHandler(os.Stdout, nil))
+}
+
+func checkHealth() error {
+	conn, err := net.DialTimeout("tcp", "127.0.0.1:8080", time.Second)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	_, err = conn.Write([]byte("GET /api/v1/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"))
+	if err != nil {
+		return err
+	}
+	buffer := make([]byte, 64)
+	count, err := conn.Read(buffer)
+	if err != nil {
+		return err
+	}
+	if count < 12 || string(buffer[:12]) != "HTTP/1.1 200" {
+		return errors.New("health endpoint is not ready")
+	}
+	return nil
 }

@@ -14,6 +14,9 @@ web/dist/
 web/coverage/
 web/test-results/
 web/playwright-report/
+cpu.out
+mem.out
+*.pprof
 
 # Runtime data and logs
 /data/
